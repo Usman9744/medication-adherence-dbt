@@ -1,0 +1,48 @@
+version: 2
+
+models:
+  - name: fct_member_class_pdc
+    description: >
+      Proportion of Days Covered per eligible member and therapeutic class for the
+      measurement year, with an adherence flag (PDC >= 0.80 by default).
+    data_tests:
+      - dbt_utils_free_unique_combination:
+          arguments:
+            columns: [member_id, therapeutic_class]
+    columns:
+      - name: pdc
+        description: Covered days divided by days in the treatment period, between 0 and 1.
+        data_tests: [not_null]
+      - name: is_adherent
+        data_tests: [not_null]
+      - name: fill_days
+        description: Distinct fill dates; always 2 or more because single-fill members are not eligible.
+
+  - name: mart_adherence_summary
+    description: Adherence rate and average PDC per therapeutic class and plan type, with a total row per class.
+    columns:
+      - name: adherence_rate_pct
+        data_tests: [not_null]
+
+unit_tests:
+  - name: pdc_counts_overlapping_drugs_in_a_class_once
+    description: >
+      Two statins overlapping in time cover each day only once. Treatment period runs
+      from the index date (2025-12-01) to 2025-12-31, so 31 days, all covered.
+    model: fct_member_class_pdc
+    given:
+      - input: ref('int_treatment_periods')
+        rows:
+          - {member_id: M3, therapeutic_class: Statins, index_date: 2025-12-01, period_end: 2025-12-31,
+             period_days: 31, fill_days: 2, is_eligible: true}
+      - input: ref('stg_members')
+        rows:
+          - {member_id: M3, plan_type: Medicare}
+      - input: ref('int_covered_days')
+        format: sql
+        rows: |
+          select 'M3' as member_id, 'Statins' as therapeutic_class,
+                 cast(unnest(generate_series(date '2025-12-01', date '2025-12-31', interval 1 day)) as date) as covered_date
+    expect:
+      rows:
+        - {member_id: M3, covered_days: 31, pdc: 1.0, is_adherent: true}

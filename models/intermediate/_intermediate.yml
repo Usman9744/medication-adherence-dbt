@@ -1,0 +1,60 @@
+version: 2
+
+models:
+  - name: int_fills_in_period
+    description: Fills in the measurement year with their therapeutic class; same-day duplicates collapsed.
+    data_tests:
+      - dbt_utils_free_unique_combination:
+          arguments:
+            columns: [member_id, drug_code, fill_date]
+
+  - name: int_fills_adjusted
+    description: Fills with early refills of the same drug shifted to start after the previous supply ends.
+    columns:
+      - name: adjusted_start
+        data_tests: [not_null]
+      - name: adjusted_end
+        data_tests: [not_null]
+
+  - name: int_treatment_periods
+    description: Index date and treatment period per member and therapeutic class.
+    data_tests:
+      - dbt_utils_free_unique_combination:
+          arguments:
+            columns: [member_id, therapeutic_class]
+
+  - name: int_covered_days
+    description: One row per member, class and day with medication on hand.
+
+unit_tests:
+  - name: early_refill_is_shifted_and_gap_is_kept
+    description: >
+      A refill 10 days early starts the day after the first supply ends.
+      A later refill after a gap starts on its own fill date.
+    model: int_fills_adjusted
+    given:
+      - input: ref('int_fills_in_period')
+        rows:
+          - {member_id: M1, drug_code: ATOR20, therapeutic_class: Statins, fill_date: 2025-01-01, days_supply: 30}
+          - {member_id: M1, drug_code: ATOR20, therapeutic_class: Statins, fill_date: 2025-01-21, days_supply: 30}
+          - {member_id: M1, drug_code: ATOR20, therapeutic_class: Statins, fill_date: 2025-04-15, days_supply: 30}
+    expect:
+      rows:
+        - {fill_date: 2025-01-01, adjusted_start: 2025-01-01, adjusted_end: 2025-01-30}
+        - {fill_date: 2025-01-21, adjusted_start: 2025-01-31, adjusted_end: 2025-03-01}
+        - {fill_date: 2025-04-15, adjusted_start: 2025-04-15, adjusted_end: 2025-05-14}
+
+  - name: chained_early_refills_keep_shifting
+    description: Three refills picked up on the same schedule as the first keep stacking supply.
+    model: int_fills_adjusted
+    given:
+      - input: ref('int_fills_in_period')
+        rows:
+          - {member_id: M2, drug_code: RAMI5, therapeutic_class: RAS Antagonists, fill_date: 2025-03-01, days_supply: 30}
+          - {member_id: M2, drug_code: RAMI5, therapeutic_class: RAS Antagonists, fill_date: 2025-03-20, days_supply: 30}
+          - {member_id: M2, drug_code: RAMI5, therapeutic_class: RAS Antagonists, fill_date: 2025-04-10, days_supply: 30}
+    expect:
+      rows:
+        - {fill_date: 2025-03-01, adjusted_start: 2025-03-01, adjusted_end: 2025-03-30}
+        - {fill_date: 2025-03-20, adjusted_start: 2025-03-31, adjusted_end: 2025-04-29}
+        - {fill_date: 2025-04-10, adjusted_start: 2025-04-30, adjusted_end: 2025-05-29}

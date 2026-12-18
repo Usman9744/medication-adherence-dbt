@@ -1,0 +1,14 @@
+version: 2
+
+sources:
+  - name: raw
+    description: CSV extracts from the pharmacy claims system, written by scripts/generate_data.py.
+    meta:
+      external_location: "read_csv('data/raw/{name}.csv', header = true, auto_detect = true)"
+    tables:
+      - name: members
+        description: One row per health plan member.
+      - name: pharmacy_claims
+        description: >
+          One row per claim transaction. A claim that was reversed appears twice:
+          once as PAID and once, with the same claim_id, as REVERSED.

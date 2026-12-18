@@ -1,0 +1,31 @@
+name: medication_adherence
+version: "1.0.0"
+config-version: 2
+profile: medication_adherence
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  measurement_year: 2025
+  adherence_threshold: 0.80
+
+models:
+  medication_adherence:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: table
+    marts:
+      +materialized: table
+
+seeds:
+  medication_adherence:
+    drug_reference:
+      +column_types:
+        drug_code: varchar
+        atc_code: varchar

@@ -1,0 +1,55 @@
+version: 2
+
+models:
+  - name: stg_members
+    description: Health plan members with typed columns.
+    columns:
+      - name: member_id
+        data_tests: [unique, not_null]
+      - name: sex
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["F", "M"]
+      - name: plan_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["Commercial", "Medicare", "Medicaid"]
+
+  - name: stg_pharmacy_claims
+    description: Paid claims, with reversed claims removed.
+    columns:
+      - name: claim_id
+        data_tests: [unique, not_null]
+      - name: member_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_members')
+                field: member_id
+      - name: drug_code
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_drug_reference')
+                field: drug_code
+      - name: days_supply
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [30, 90]
+                quote: false
+
+  - name: stg_drug_reference
+    description: Drug codes with their ATC code and PQA-style therapeutic class.
+    columns:
+      - name: drug_code
+        data_tests: [unique, not_null]
+      - name: therapeutic_class
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["Statins", "RAS Antagonists", "Diabetes All Class"]

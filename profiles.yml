@@ -1,0 +1,7 @@
+medication_adherence:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: data/adherence.duckdb
+      threads: 4

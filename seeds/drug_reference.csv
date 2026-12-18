@@ -1,0 +1,12 @@
+drug_code,drug_name,strength,atc_code,therapeutic_class
+ATOR20,Atorvastatin,20 mg,C10AA05,Statins
+ATOR40,Atorvastatin,40 mg,C10AA05,Statins
+ROSU10,Rosuvastatin,10 mg,C10AA07,Statins
+SIMV40,Simvastatin,40 mg,C10AA01,Statins
+RAMI5,Ramipril,5 mg,C09AA05,RAS Antagonists
+LISI10,Lisinopril,10 mg,C09AA03,RAS Antagonists
+CAND16,Candesartan,16 mg,C09CA06,RAS Antagonists
+VALS160,Valsartan,160 mg,C09CA03,RAS Antagonists
+METF1000,Metformin,1000 mg,A10BA02,Diabetes All Class
+SITA100,Sitagliptin,100 mg,A10BH01,Diabetes All Class
+EMPA10,Empagliflozin,10 mg,A10BK03,Diabetes All Class
